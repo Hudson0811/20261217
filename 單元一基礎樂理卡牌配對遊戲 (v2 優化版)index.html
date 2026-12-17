@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>淡江大學鋼琴社｜單元一：基礎樂理小知識 (v2 優化版)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy: #141e30;
+      --navy-light: #24344d;
+      --cream: #f8f5ee;
+      --gold: #c5a059;
+      --gold-light: #e5cf9c;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #10b981;
+      --coral-soft: #fff1f2;
+      --coral-border: #f43f5e;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: var(--cream);
+      color: var(--navy);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 900px) {
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', 'Noto Sans TC', serif;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 900px) {
+      .app-shell {
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+
+    .game-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 900px) {
+      .game-grid {
+        flex: 1;
+        min-height: 0;
+        flex-direction: row;
+        gap: 1.25rem;
+      }
+      .panel-cards {
+        width: 45%;
+        min-height: 0;
+      }
+      .panel-targets {
+        width: 55%;
+        min-height: 0;
+      }
+    }
+
+    .music-card {
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .music-card:hover:not(.matched) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -6px rgba(20, 30, 48, 0.16);
+      border-color: var(--gold);
+    }
+
+    .music-card.selected {
+      transform: translateY(-3px) scale(1.02);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.4),
+        0 12px 24px -6px rgba(20, 30, 48, 0.22);
+      background-color: #fffdf7;
+    }
+
+    .music-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .drop-zone {
+      transition: all 0.2s ease;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--gold);
+      background-color: rgba(197, 160, 89, 0.14);
+      transform: scale(1.015);
+    }
+
+    .drop-zone.matched {
+      border-color: var(--emerald-border);
+      background-color: var(--emerald-soft);
+      border-style: solid;
+    }
+
+    .piano-accent-bar {
+      background: repeating-linear-gradient(
+        90deg,
+        #ffffff 0px,
+        #ffffff 20px,
+        #141e30 20px,
+        #141e30 28px
+      );
+      height: 5px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background-color: var(--navy);
+      color: var(--gold-light);
+      border-color: var(--gold);
+      box-shadow: 0 4px 12px -2px rgba(20, 30, 48, 0.25);
+    }
+
+    .toast-floating {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      max-width: min(94vw, 760px);
+      width: max-content;
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-error {
+      animation: shakeError 0.42s ease;
+      border-color: var(--coral-border) !important;
+      background-color: var(--coral-soft) !important;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s ease;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 9px;
+      height: 15px;
+      border-radius: 2px;
+      animation: confettiFall linear infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#C5A059]/30">
+  <div class="app-shell">
+    <!-- Top decorative piano stripe -->
+    <div class="piano-accent-bar w-full"></div>
+
+    <!-- Slim Single-Row Header Bar -->
+    <header class="bg-[#141E30] text-[#F8F5EE] px-4 sm:px-6 h-auto md:h-14 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4 shadow-md shrink-0">
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full border border-[#C5A059] bg-[#141E30] flex flex-col items-center justify-center shrink-0">
+          <span class="font-serif-title text-[8px] leading-none text-[#E5CF9C]">63</span>
+          <span class="text-[6px] tracking-widest text-[#C5A059] leading-none">TKU</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-black tracking-tight truncate leading-tight">
+            單元一：基礎樂理小知識
+          </h1>
+          <p class="hidden sm:block text-[10px] text-[#E5CF9C]/80 tracking-wide">
+            淡江大學鋼琴社｜達 80 分（14/18 題）解鎖單元二
+          </p>
+        </div>
+      </div>
+
+      <!-- Score & Stage Status Lights -->
+      <div class="flex items-center gap-2.5 sm:gap-4 text-xs sm:text-sm font-medium">
+        <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full border border-white/10">
+          <span class="text-[#F8F5EE]/75">總得分</span>
+          <span class="font-black text-[#E5CF9C]"><span id="scorePercent">0</span> / 100</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full border border-white/10" title="三關完成進度燈號">
+          <span class="text-[#F8F5EE]/75 text-xs">關卡</span>
+          <span id="light0" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-colors" title="第1關"></span>
+          <span id="light1" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-colors" title="第2關"></span>
+          <span id="light2" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-colors" title="第3關"></span>
+          <span class="text-[11px] font-bold text-[#F8F5EE]/90 ml-1"><span id="totalMatchedCount">0</span>/18</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          id="soundToggleBtn"
+          type="button"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-[#C5A059]/40 text-xs font-medium transition cursor-pointer"
+          title="切換鋼琴音效"
+        >
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel" class="hidden lg:inline">音效開</span>
+        </button>
+        <button
+          id="fullscreenBtn"
+          type="button"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium transition cursor-pointer"
+          title="切換全螢幕"
+        >
+          <span id="fsIcon">⛶</span>
+          <span class="hidden lg:inline">全螢幕</span>
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-full bg-[#C5A059] hover:bg-[#d6b26a] text-[#141E30] text-xs font-bold transition shadow cursor-pointer"
+        >
+          重置
+        </button>
+      </div>
+    </header>
+
+    <!-- 3 Stage Tabs Bar -->
+    <nav class="px-3 sm:px-6 pt-2.5 pb-1 shrink-0 max-w-[1400px] w-full mx-auto">
+      <div class="grid grid-cols-3 gap-2 sm:gap-3">
+        <button
+          type="button"
+          data-stage="0"
+          class="tab-btn active rounded-xl px-2.5 sm:px-4 py-2 border border-[#141E30]/15 bg-white text-[#141E30] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span class="hidden sm:inline">第 1 關：</span><span>五線譜基礎</span>
+          <span id="tabBadge0" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#C5A059]/20 text-[#C5A059] font-black">0/6</span>
+        </button>
+        <button
+          type="button"
+          data-stage="1"
+          class="tab-btn rounded-xl px-2.5 sm:px-4 py-2 border border-[#141E30]/15 bg-white text-[#141E30] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span class="hidden sm:inline">第 2 關：</span><span>音符與休止符時值</span>
+          <span id="tabBadge1" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#141E30]/10 text-[#141E30]/60 font-black">0/6</span>
+        </button>
+        <button
+          type="button"
+          data-stage="2"
+          class="tab-btn rounded-xl px-2.5 sm:px-4 py-2 border border-[#141E30]/15 bg-white text-[#141E30] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span class="hidden sm:inline">第 3 關：</span><span>變音記號家族</span>
+          <span id="tabBadge2" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#141E30]/10 text-[#141E30]/60 font-black">0/6</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Game Area: Side-by-Side 2x3 Grid -->
+    <main class="game-grid flex-1 min-h-0 px-3 sm:px-6 pt-2 pb-14 max-w-[1400px] w-full mx-auto">
+      <!-- Left Panel: 6 Draggable Cards (2x3) -->
+      <section class="panel-cards bg-white rounded-2xl p-3 sm:p-4 shadow-md border border-[#141E30]/10 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5 shrink-0">
+          <h2 class="text-sm sm:text-base font-bold text-[#141E30] flex items-center gap-2">
+            <span class="inline-block w-1.5 h-4 rounded-full bg-[#C5A059]"></span>
+            <span id="stageCardHeading">待配對樂理卡牌</span>
+          </h2>
+          <span class="text-[11px] font-medium text-[#141E30]/60 bg-[#F8F5EE] px-2.5 py-0.5 rounded-full">
+            可拖曳或點擊
+          </span>
+        </div>
+
+        <div id="cardPool" class="grid grid-cols-2 grid-rows-3 gap-2.5 sm:gap-3 flex-1 min-h-0">
+          <!-- 6 SVG cards injected dynamically -->
+        </div>
+      </section>
+
+      <!-- Right Panel: 6 Drop Zones (2x3) -->
+      <section class="panel-targets bg-white rounded-2xl p-3 sm:p-4 shadow-md border border-[#141E30]/10 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5 shrink-0">
+          <h2 class="text-sm sm:text-base font-bold text-[#141E30] flex items-center gap-2">
+            <span class="inline-block w-1.5 h-4 rounded-full bg-[#141E30]"></span>
+            目標配對區
+          </h2>
+          <button
+            id="showSummaryBtn"
+            type="button"
+            class="hidden px-3 py-1 rounded-full bg-[#C5A059] hover:bg-[#d6b26a] text-[#141E30] font-bold text-xs shadow transition cursor-pointer"
+          >
+            查看通關證書 🎉
+          </button>
+        </div>
+
+        <div id="dropZones" class="grid grid-cols-2 grid-rows-3 gap-2.5 sm:gap-3 flex-1 min-h-0">
+          <!-- 6 drop zones injected dynamically -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Feedback Toast -->
+  <div
+    id="feedbackBanner"
+    class="toast-floating rounded-full px-4 py-2 border text-xs sm:text-sm font-medium flex items-center gap-2 shadow-lg transition-all duration-300 bg-[#141E30]/95 text-[#F8F5EE] border-[#C5A059]/50 backdrop-blur-sm"
+  >
+    <span id="feedbackIcon" class="text-base shrink-0">💡</span>
+    <span id="feedbackText" class="truncate max-w-[82vw] sm:max-w-[660px]">
+      將左側卡牌「拖曳」到右側目標區，或「先點卡牌、再點目標區」完成配對（共 3 關 18 題，達 80 分解鎖單元二）
+    </span>
+  </div>
+
+  <!-- Completion & Unlock Modal -->
+  <div
+    id="completionModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-[#141E30]/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative bg-[#F8F5EE] text-[#141E30] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border-2 border-[#C5A059] overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div id="confettiContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <div class="relative z-10 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#141E30] text-[#E5CF9C] text-3xl mb-3 shadow-lg">
+          🎹
+        </div>
+        <p class="text-xs font-bold tracking-[0.25em] text-[#C5A059] uppercase mb-1">
+          UNIT 1 UNLOCKED
+        </p>
+        <h2 class="text-2xl sm:text-3xl font-black text-[#141E30]">
+          恭喜達標！已解鎖單元二
+        </h2>
+        <p class="text-sm sm:text-base text-[#141E30]/80 mt-2 font-medium">
+          演奏基本功與姿勢
+        </p>
+
+        <div class="mt-5 inline-flex items-center gap-6 bg-white px-7 py-4 rounded-2xl shadow-sm border border-[#141E30]/10">
+          <div class="text-center">
+            <div class="text-xs text-[#141E30]/60">目前得分</div>
+            <div class="text-3xl font-black text-[#141E30]">
+              <span id="finalScoreText">83</span>
+              <span class="text-sm font-medium text-[#141E30]/50"> / 100</span>
+            </div>
+          </div>
+          <div class="w-px h-10 bg-[#141E30]/10"></div>
+          <div class="text-center">
+            <div class="text-xs text-[#141E30]/60">答對題數</div>
+            <div class="text-lg font-bold text-[#10b981]">
+              <span id="finalMatchedText">14</span> / 18 題 ✓
+            </div>
+          </div>
+        </div>
+
+        <p class="text-xs sm:text-sm text-[#141E30]/70 mt-4 leading-relaxed">
+          你已掌握基礎樂理符號，可以繼續把剩下的題目配對完成，或點擊「重新挑戰」再次練習！
+        </p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="playAgainBtn"
+            type="button"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-white hover:bg-[#141E30]/5 border border-[#141E30]/20 text-[#141E30] font-bold text-sm transition cursor-pointer"
+          >
+            重新挑戰
+          </button>
+          <button
+            id="closeModalBtn"
+            type="button"
+            class="w-full sm:w-auto px-7 py-2.5 rounded-full bg-[#141E30] hover:bg-[#24344d] text-[#E5CF9C] font-bold text-sm shadow-lg transition cursor-pointer"
+          >
+            關閉繼續回顧
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Crisp Custom Inline SVG Music Symbols (18 Symbols)
+    // =========================================================================
+    const SVGs = {
+      treble: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="8" y1="24" x2="72" y2="24" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="33" x2="72" y2="33" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="42" x2="72" y2="42" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="51" x2="72" y2="51" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="60" x2="72" y2="60" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <text x="40" y="61" text-anchor="middle" font-size="60" fill="#141E30" font-family="serif">𝄞</text>
+        </svg>`,
+      bass: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="8" y1="24" x2="72" y2="24" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="33" x2="72" y2="33" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="42" x2="72" y2="42" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="51" x2="72" y2="51" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="8" y1="60" x2="72" y2="60" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <text x="40" y="55" text-anchor="middle" font-size="52" fill="#141E30" font-family="serif">𝄢</text>
+        </svg>`,
+      time44: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="10" y1="22" x2="70" y2="22" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="10" y1="31" x2="70" y2="31" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="10" y1="40" x2="70" y2="40" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="10" y1="49" x2="70" y2="49" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="10" y1="58" x2="70" y2="58" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <text x="40" y="38" text-anchor="middle" font-size="26" font-weight="900" fill="#141E30" font-family="serif">4</text>
+          <text x="40" y="58" text-anchor="middle" font-size="26" font-weight="900" fill="#141E30" font-family="serif">4</text>
+        </svg>`,
+      barline: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="10" y1="22" x2="70" y2="22" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="31" x2="70" y2="31" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="40" x2="70" y2="40" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="49" x2="70" y2="49" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="58" x2="70" y2="58" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="40" y1="21" x2="40" y2="59" stroke="#141E30" stroke-width="4"/>
+        </svg>`,
+      finalBar: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="10" y1="22" x2="62" y2="22" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="31" x2="62" y2="31" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="40" x2="62" y2="40" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="49" x2="62" y2="49" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="58" x2="62" y2="58" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="48" y1="21" x2="48" y2="59" stroke="#141E30" stroke-width="2.5"/>
+          <line x1="58" y1="21" x2="58" y2="59" stroke="#141E30" stroke-width="7.5"/>
+        </svg>`,
+      repeatBar: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="10" y1="22" x2="62" y2="22" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="31" x2="62" y2="31" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="40" x2="62" y2="40" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="49" x2="62" y2="49" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <line x1="10" y1="58" x2="62" y2="58" stroke="#141E30" stroke-width="1.8" stroke-opacity="0.35"/>
+          <circle cx="38" cy="35.5" r="3.8" fill="#141E30"/>
+          <circle cx="38" cy="44.5" r="3.8" fill="#141E30"/>
+          <line x1="48" y1="21" x2="48" y2="59" stroke="#141E30" stroke-width="2.5"/>
+          <line x1="58" y1="21" x2="58" y2="59" stroke="#141E30" stroke-width="7.5"/>
+        </svg>`,
+      whole: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="42" rx="18" ry="12" transform="rotate(-10 40 42)" stroke="#141E30" stroke-width="5.5"/>
+          <ellipse cx="40" cy="42" rx="9" ry="6.5" transform="rotate(14 40 42)" fill="#FFFFFF"/>
+        </svg>`,
+      half: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="48" y1="14" x2="48" y2="55" stroke="#141E30" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="36" cy="56" rx="13.5" ry="9.5" transform="rotate(-22 36 56)" stroke="#141E30" stroke-width="4.5" fill="#FFFFFF"/>
+        </svg>`,
+      quarter: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="48" y1="14" x2="48" y2="55" stroke="#141E30" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="36" cy="56" rx="14" ry="10" transform="rotate(-22 36 56)" fill="#141E30"/>
+        </svg>`,
+      eighth: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="42" y1="14" x2="42" y2="55" stroke="#141E30" stroke-width="4" stroke-linecap="round"/>
+          <path d="M42 15 C59 20, 62 35, 52 45" stroke="#141E30" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+          <ellipse cx="30" cy="56" rx="13.5" ry="9.5" transform="rotate(-22 30 56)" fill="#141E30"/>
+        </svg>`,
+      quarterRest: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="40" y="59" text-anchor="middle" font-size="56" fill="#141E30" font-family="serif">𝄽</text>
+        </svg>`,
+      halfRest: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <line x1="12" y1="30" x2="68" y2="30" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <line x1="12" y1="45" x2="68" y2="45" stroke="#141E30" stroke-width="2.5"/>
+          <line x1="12" y1="60" x2="68" y2="60" stroke="#141E30" stroke-width="1.5" stroke-opacity="0.25"/>
+          <rect x="26" y="34" width="28" height="11" rx="1.5" fill="#141E30"/>
+        </svg>`,
+      sharp: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="40" y="58" text-anchor="middle" font-size="58" font-weight="bold" fill="#141E30" font-family="serif">♯</text>
+        </svg>`,
+      flat: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="40" y="59" text-anchor="middle" font-size="60" fill="#141E30" font-family="serif">♭</text>
+        </svg>`,
+      natural: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="40" y="59" text-anchor="middle" font-size="58" fill="#141E30" font-family="serif">♮</text>
+        </svg>`,
+      doubleSharp: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="40" y="58" text-anchor="middle" font-size="52" fill="#141E30" font-family="serif">𝄪</text>
+        </svg>`,
+      doubleFlat: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <text x="30" y="59" text-anchor="middle" font-size="52" fill="#141E30" font-family="serif">♭</text>
+          <text x="50" y="59" text-anchor="middle" font-size="52" fill="#141E30" font-family="serif">♭</text>
+        </svg>`,
+      dottedHalf: `
+        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="42" y1="14" x2="42" y2="55" stroke="#141E30" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="30" cy="56" rx="13" ry="9.5" transform="rotate(-22 30 56)" stroke="#141E30" stroke-width="4.5" fill="#FFFFFF"/>
+          <circle cx="56" cy="54" r="4.8" fill="#141E30"/>
+        </svg>`
+    };
+
+    // =========================================================================
+    // 2. Stage Question Banks (3 Stages x 6 Items = 18 Questions)
+    // =========================================================================
+    const STAGES = [
+      {
+        title: '第 1 關：五線譜基礎',
+        items: [
+          {
+            id: 'treble',
+            label: '高音譜號',
+            svg: SVGs.treble,
+            targetLabel: 'G 譜號（高音區）',
+            targetDesc: '通常為右手彈奏',
+            tip: '口訣：從第二線 G 畫起，高音區交給右手！',
+            hint: '高音譜號又稱 G 譜號，通常記錄右手的高音旋律喔！'
+          },
+          {
+            id: 'bass',
+            label: '低音譜號',
+            svg: SVGs.bass,
+            targetLabel: 'F 譜號（低音區）',
+            targetDesc: '通常為左手彈奏',
+            tip: '口訣：兩點夾住第四線 F，低音區交給左手！',
+            hint: '低音譜號又稱 F 譜號，旁邊有兩個小圓點夾住第四線。'
+          },
+          {
+            id: 'time44',
+            label: '4/4 拍號',
+            svg: SVGs.time44,
+            targetLabel: '每小節 4 拍',
+            targetDesc: '以四分音符為 1 拍',
+            tip: '口訣：下面數字看幾分音符當一拍，上面看每小節幾拍！',
+            hint: '4/4 代表「以四分音符為 1 拍，每小節共 4 拍」。'
+          },
+          {
+            id: 'barline',
+            label: '小節線',
+            svg: SVGs.barline,
+            targetLabel: '分隔小節',
+            targetDesc: '單條垂直細線',
+            tip: '小百科：小節線就像文章的標點，幫助視譜更清楚！',
+            hint: '單一條垂直細線是用來「分隔小節」的小節線喔。'
+          },
+          {
+            id: 'finalBar',
+            label: '終止線',
+            svg: SVGs.finalBar,
+            targetLabel: '樂曲結束',
+            targetDesc: '左細右粗雙直線',
+            tip: '小百科：左細右粗的雙直線出現，代表整首曲子演奏完畢！',
+            hint: '一細一粗且沒有兩顆圓點，代表「樂曲結束」的終止線。'
+          },
+          {
+            id: 'repeatBar',
+            label: '反覆記號',
+            svg: SVGs.repeatBar,
+            targetLabel: '重複演奏',
+            targetDesc: '雙直線加兩圓點',
+            tip: '口訣：看見雙線配雙點，回到前面再彈一遍！',
+            hint: '粗細雙線加上兩個小圓點，代表要「重複演奏」喔！'
+          }
+        ]
+      },
+      {
+        title: '第 2 關：音符與休止符時值',
+        items: [
+          {
+            id: 'whole',
+            label: '全音符',
+            svg: SVGs.whole,
+            targetLabel: '4 拍',
+            targetDesc: '空心圓無符幹',
+            tip: '口訣：胖胖光頭沒尾巴，穩穩唱滿 4 拍！',
+            hint: '全音符沒有符幹，在 4/4 拍中唱滿 4 拍喔！'
+          },
+          {
+            id: 'half',
+            label: '二分音符',
+            svg: SVGs.half,
+            targetLabel: '2 拍',
+            targetDesc: '空心圓有符幹',
+            tip: '口訣：白肚皮加一根棍，數 1、2 共 2 拍！',
+            hint: '二分音符是空心符頭加符幹，長度為 2 拍。'
+          },
+          {
+            id: 'quarter',
+            label: '四分音符',
+            svg: SVGs.quarter,
+            targetLabel: '1 拍',
+            targetDesc: '實心圓有符幹',
+            tip: '口訣：黑頭加一棍，穩穩踩好每 1 拍！',
+            hint: '四分音符是實心符頭加符幹，代表基本的 1 拍。'
+          },
+          {
+            id: 'eighth',
+            label: '八分音符',
+            svg: SVGs.eighth,
+            targetLabel: '半拍 (1/2)',
+            targetDesc: '實心圓＋1條符尾',
+            tip: '口訣：多一條小尾巴，速度變快剩半拍！',
+            hint: '有 1 條符尾的是八分音符，時值是半拍喔。'
+          },
+          {
+            id: 'quarterRest',
+            label: '四分休止符',
+            svg: SVGs.quarterRest,
+            targetLabel: '休止 1 拍',
+            targetDesc: '閃電形安靜記號',
+            tip: '口訣：閃電符號不要彈，安靜休息 1 拍！',
+            hint: '像閃電一樣的符號是「四分休止符」，要安靜休止 1 拍。'
+          },
+          {
+            id: 'halfRest',
+            label: '二分休止符',
+            svg: SVGs.halfRest,
+            targetLabel: '休止 2 拍',
+            targetDesc: '朝上小黑帽（第三線）',
+            tip: '口訣：朝上帽子戴第三線，安靜休息 2 拍！',
+            hint: '放在第三線上方像小帽子的，是「二分休止符」（休 2 拍）。'
+          }
+        ]
+      },
+      {
+        title: '第 3 關：變音記號家族',
+        items: [
+          {
+            id: 'sharp',
+            label: '升記號 (♯)',
+            svg: SVGs.sharp,
+            targetLabel: '升高半音',
+            targetDesc: '往右邊鄰近琴鍵移',
+            tip: '口訣：升半音向右走一格（黑白鍵都算）！',
+            hint: '升記號 (♯) 代表把原本的音「升高半音」喔。'
+          },
+          {
+            id: 'flat',
+            label: '降記號 (♭)',
+            svg: SVGs.flat,
+            targetLabel: '降低半音',
+            targetDesc: '往左邊鄰近琴鍵移',
+            tip: '口訣：降半音向左走一格，聲音變低一點點！',
+            hint: '降記號 (♭) 代表把原本的音「降低半音」喔。'
+          },
+          {
+            id: 'natural',
+            label: '還原記號 (♮)',
+            svg: SVGs.natural,
+            targetLabel: '恢復原音',
+            targetDesc: '取消升或降的效果',
+            tip: '小百科：還原記號會消除同小節先前的升降記號，回到白鍵！',
+            hint: '還原記號 (♮) 會把音高「恢復原音」喔。'
+          },
+          {
+            id: 'doubleSharp',
+            label: '重升記號 (×)',
+            svg: SVGs.doubleSharp,
+            targetLabel: '升高全音（2個半音）',
+            targetDesc: '往右移兩個鄰近琴鍵',
+            tip: '口訣：打一個大叉叉，往右連跳兩格＝升高全音！',
+            hint: '重升記號 (×) 代表一次「升高全音（兩個半音）」喔。'
+          },
+          {
+            id: 'doubleFlat',
+            label: '重降記號 (♭♭)',
+            svg: SVGs.doubleFlat,
+            targetLabel: '降低全音（2個半音）',
+            targetDesc: '往左移兩個鄰近琴鍵',
+            tip: '口訣：兩個降記號排排站，往左連降兩格！',
+            hint: '重降記號 (♭♭) 代表一次「降低全音（兩個半音）」喔。'
+          },
+          {
+            id: 'dottedHalf',
+            label: '附點二分音符',
+            svg: SVGs.dottedHalf,
+            targetLabel: '3 拍',
+            targetDesc: '二分音符 (2) ＋ 一半 (1)',
+            tip: '口訣：附點加一半，2 拍 + 1 拍 = 3 拍（華爾滋最常用）！',
+            hint: '附點會增加原本時值的一半，2 + 1 = 3 拍喔！'
+          }
+        ]
+      }
+    ];
+
+    const TOTAL_ITEMS = 18;
+    const UNLOCK_THRESHOLD = 14; // 14/18 ≈ 78-80% (80分達標條件)
+
+    // =========================================================================
+    // 3. State Management
+    // =========================================================================
+    let currentStage = 0;
+    let matchedIds = new Set();
+    let selectedCardId = null;
+    let draggedCardId = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let hasShownUnlockModal = false;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    let stageShuffledCards = STAGES.map((stage) => shuffleArray(stage.items));
+
+    // =========================================================================
+    // 4. Web Audio API Piano Synthesized Effects
+    // =========================================================================
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, startTime, duration, volume = 0.16) {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    }
+
+    function playSuccessChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        // C5 - E5 - G5 arpeggio
+        playTone(523.25, now, 0.35, 0.15);
+        playTone(659.25, now + 0.08, 0.35, 0.15);
+        playTone(783.99, now + 0.16, 0.45, 0.18);
+      } catch (e) {}
+    }
+
+    function playErrorTone() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        playTone(261.63, now, 0.16, 0.12);
+        playTone(246.94, now + 0.08, 0.22, 0.1);
+      } catch (e) {}
+    }
+
+    function playVictoryFanfare() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        playTone(523.25, now, 0.35, 0.16);
+        playTone(659.25, now + 0.11, 0.35, 0.16);
+        playTone(783.99, now + 0.22, 0.35, 0.16);
+        playTone(1046.50, now + 0.34, 0.85, 0.22);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. UI Helpers
+    // =========================================================================
+    const scorePercentEl = document.getElementById('scorePercent');
+    const totalMatchedCountEl = document.getElementById('totalMatchedCount');
+    const cardPoolEl = document.getElementById('cardPool');
+    const dropZonesEl = document.getElementById('dropZones');
+    const feedbackBannerEl = document.getElementById('feedbackBanner');
+    const feedbackIconEl = document.getElementById('feedbackIcon');
+    const feedbackTextEl = document.getElementById('feedbackText');
+    const showSummaryBtnEl = document.getElementById('showSummaryBtn');
+    const completionModalEl = document.getElementById('completionModal');
+    const stageCardHeadingEl = document.getElementById('stageCardHeading');
+
+    function getScorePercent() {
+      return Math.round((matchedIds.size / TOTAL_ITEMS) * 100);
+    }
+
+    function setFeedback(type, message) {
+      feedbackBannerEl.classList.remove(
+        'bg-[#141E30]/95', 'border-[#C5A059]/50', 'text-[#F8F5EE]',
+        'bg-[#065F46]', 'border-[#10B981]', 'text-white',
+        'bg-[#9F1239]', 'border-[#F43F5E]', 'text-white'
+      );
+
+      if (type === 'success') {
+        feedbackBannerEl.classList.add('bg-[#065F46]', 'border-[#10B981]', 'text-white');
+        feedbackIconEl.textContent = '✅';
+      } else if (type === 'error') {
+        feedbackBannerEl.classList.add('bg-[#9F1239]', 'border-[#F43F5E]', 'text-white');
+        feedbackIconEl.textContent = '💬';
+      } else {
+        feedbackBannerEl.classList.add('bg-[#141E30]/95', 'border-[#C5A059]/50', 'text-[#F8F5EE]');
+        feedbackIconEl.textContent = '💡';
+      }
+      feedbackTextEl.textContent = message;
+    }
+
+    function updateHeaderAndTabs() {
+      const total = matchedIds.size;
+      const percent = getScorePercent();
+      scorePercentEl.textContent = percent;
+      totalMatchedCountEl.textContent = total;
+
+      STAGES.forEach((stage, idx) => {
+        const count = stage.items.filter((item) => matchedIds.has(item.id)).length;
+        const badge = document.getElementById(`tabBadge${idx}`);
+        const light = document.getElementById(`light${idx}`);
+        if (badge) {
+          badge.textContent = count === 6 ? '✓ 6/6' : `${count}/6`;
+          badge.className = count === 6
+            ? 'text-[10px] px-1.5 py-0.5 rounded-full bg-[#10B981]/20 text-[#10B981] font-black'
+            : idx === currentStage
+              ? 'text-[10px] px-1.5 py-0.5 rounded-full bg-[#C5A059]/25 text-[#E5CF9C] font-black'
+              : 'text-[10px] px-1.5 py-0.5 rounded-full bg-[#141E30]/10 text-[#141E30]/60 font-black';
+        }
+        if (light) {
+          light.className = count === 6
+            ? 'w-2.5 h-2.5 rounded-full bg-[#10B981] shadow-[0_0_6px_#10B981]'
+            : count > 0
+              ? 'w-2.5 h-2.5 rounded-full bg-[#C5A059]'
+              : 'w-2.5 h-2.5 rounded-full bg-white/25';
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === currentStage);
+      });
+
+      const unlocked = total >= UNLOCK_THRESHOLD;
+      showSummaryBtnEl.classList.toggle('hidden', !unlocked);
+    }
+
+    // =========================================================================
+    // 6. Render Active Stage Board (2x3 Left & 2x3 Right)
+    // =========================================================================
+    function renderBoard() {
+      selectedCardId = null;
+      const stage = STAGES[currentStage];
+      const cards = stageShuffledCards[currentStage];
+      stageCardHeadingEl.textContent = stage.title;
+
+      // Render 6 Draggable Cards
+      cardPoolEl.innerHTML = '';
+      cards.forEach((item) => {
+        const isMatched = matchedIds.has(item.id);
+        const card = document.createElement('div');
+        card.className = isMatched
+          ? 'music-card matched bg-[#ECFDF5]/80 border border-[#10B981]/50 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 opacity-55 pointer-events-none'
+          : 'music-card cursor-grab active:cursor-grabbing bg-[#F8F5EE] border-2 border-[#141E30]/15 rounded-2xl p-3 flex flex-col items-center justify-center gap-1.5 shadow-sm';
+        card.draggable = !isMatched;
+        card.dataset.id = item.id;
+        card.innerHTML = `
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white border border-[#141E30]/10 flex items-center justify-center shadow-inner">
+            ${item.svg}
+          </div>
+          <div class="text-center mt-0.5">
+            <div class="font-bold text-xs sm:text-sm text-[#141E30]">${item.label}</div>
+            <div class="text-[10px] text-[#141E30]/55">${isMatched ? '✓ 已配對' : '拖曳或點擊'}</div>
+          </div>
+        `;
+
+        if (!isMatched) {
+          card.addEventListener('dragstart', (e) => {
+            draggedCardId = item.id;
+            selectedCardId = item.id;
+            card.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', item.id);
+            e.dataTransfer.effectAllowed = 'move';
+          });
+
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            draggedCardId = null;
+          });
+
+          card.addEventListener('click', () => {
+            const wasSelected = selectedCardId === item.id;
+            document.querySelectorAll('.music-card').forEach((c) => c.classList.remove('selected'));
+            if (wasSelected) {
+              selectedCardId = null;
+              setFeedback('info', '已取消選取卡牌，可再點選任一張卡牌喔！');
+            } else {
+              selectedCardId = item.id;
+              card.classList.add('selected');
+              setFeedback('info', `已選取「${item.label}」，請點擊或拖曳至右側對應的目標區！`);
+            }
+          });
+        }
+
+        cardPoolEl.appendChild(card);
+      });
+
+      // Render 6 Drop Zones
+      dropZonesEl.innerHTML = '';
+      stage.items.forEach((item) => {
+        const isMatched = matchedIds.has(item.id);
+        const zone = document.createElement('div');
+        zone.className = `drop-zone rounded-2xl p-3 flex flex-col items-center justify-center text-center border-2 border-dashed cursor-pointer min-h-[108px] ${
+          isMatched
+            ? 'matched'
+            : 'border-[#141E30]/25 bg-[#F8F5EE]/65 hover:border-[#C5A059] hover:bg-[#C5A059]/5'
+        }`;
+        zone.dataset.targetId = item.id;
+
+        if (isMatched) {
+          zone.innerHTML = `
+            <div class="w-12 h-12 rounded-xl bg-white border border-[#10B981]/40 flex items-center justify-center mb-1.5 shadow-sm">
+              ${item.svg}
+            </div>
+            <div class="font-black text-xs sm:text-sm text-[#141E30]">${item.targetLabel}</div>
+            <div class="text-[11px] text-[#065F46] font-bold mt-0.5">✓ ${item.label}</div>
+          `;
+        } else {
+          zone.innerHTML = `
+            <div class="w-9 h-9 rounded-full bg-white border border-[#141E30]/10 flex items-center justify-center text-[#C5A059] font-black text-sm mb-1.5 shadow-sm">
+              ?
+            </div>
+            <div class="font-black text-sm sm:text-base text-[#141E30]">${item.targetLabel}</div>
+            <div class="text-[11px] sm:text-xs text-[#141E30]/60 mt-0.5">${item.targetDesc}</div>
+          `;
+
+          zone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            zone.classList.add('drag-over');
+          });
+
+          zone.addEventListener('dragleave', () => {
+            zone.classList.remove('drag-over');
+          });
+
+          zone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+            const droppedId = e.dataTransfer.getData('text/plain') || draggedCardId;
+            if (droppedId) {
+              attemptMatch(droppedId, item.id, zone);
+            }
+          });
+
+          zone.addEventListener('click', () => {
+            if (!selectedCardId) {
+              setFeedback('info', '請先點選左側的一張樂理卡牌，再點這個目標區喔！');
+              return;
+            }
+            attemptMatch(selectedCardId, item.id, zone);
+          });
+        }
+
+        dropZonesEl.appendChild(zone);
+      });
+
+      updateHeaderAndTabs();
+    }
+
+    // =========================================================================
+    // 7. Match Logic & Stage Progression
+    // =========================================================================
+    function findItemById(id) {
+      for (const stage of STAGES) {
+        const found = stage.items.find((i) => i.id === id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function attemptMatch(cardId, targetId, zoneEl) {
+      if (matchedIds.has(targetId)) return;
+
+      const cardItem = findItemById(cardId);
+      if (!cardItem) return;
+
+      if (cardId === targetId) {
+        matchedIds.add(cardId);
+        selectedCardId = null;
+        playSuccessChime();
+        setFeedback('success', `${cardItem.label} ✓ ｜ ${cardItem.tip}`);
+        renderBoard();
+
+        const updatedZone = dropZonesEl.querySelector(`[data-target-id="${targetId}"]`);
+        if (updatedZone) updatedZone.classList.add('pop-in');
+
+        // Trigger unlock modal as soon as 80% threshold (14/18) is reached
+        if (matchedIds.size >= UNLOCK_THRESHOLD && !hasShownUnlockModal) {
+          hasShownUnlockModal = true;
+          setTimeout(() => {
+            openCompletionModal();
+          }, 500);
+        }
+      } else {
+        playErrorTone();
+        setFeedback('error', `再試一次喔！小提示：${cardItem.hint}`);
+        zoneEl.classList.remove('shake-error');
+        void zoneEl.offsetWidth;
+        zoneEl.classList.add('shake-error');
+        setTimeout(() => zoneEl.classList.remove('shake-error'), 430);
+      }
+    }
+
+    // =========================================================================
+    // 8. Completion Modal & Confetti
+    // =========================================================================
+    function spawnConfetti() {
+      const container = document.getElementById('confettiContainer');
+      container.innerHTML = '';
+      const colors = ['#C5A059', '#E5CF9C', '#141E30', '#10B981', '#F59E0B'];
+      for (let i = 0; i < 32; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.top = `-10px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.9}s`;
+        piece.style.animationDuration = `${2 + Math.random() * 1.4}s`;
+        container.appendChild(piece);
+      }
+    }
+
+    function openCompletionModal() {
+      document.getElementById('finalScoreText').textContent = getScorePercent();
+      document.getElementById('finalMatchedText').textContent = matchedIds.size;
+      completionModalEl.classList.remove('hidden');
+      completionModalEl.classList.add('flex');
+      spawnConfetti();
+      playVictoryFanfare();
+    }
+
+    function resetGame() {
+      matchedIds.clear();
+      selectedCardId = null;
+      hasShownUnlockModal = false;
+      currentStage = 0;
+      stageShuffledCards = STAGES.map((stage) => shuffleArray(stage.items));
+      completionModalEl.classList.add('hidden');
+      completionModalEl.classList.remove('flex');
+      setFeedback('info', '已重置所有關卡！將左側卡牌拖曳或點選至右側目標區開始挑戰吧！');
+      renderBoard();
+    }
+
+    // =========================================================================
+    // 9. Event Listeners
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentStage = Number(btn.dataset.stage);
+        renderBoard();
+        setFeedback('info', `已切換至「${STAGES[currentStage].title}」，繼續完成配對吧！`);
+      });
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? '音效開' : '靜音';
+      if (soundEnabled) playSuccessChime();
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetGame);
+    document.getElementById('playAgainBtn').addEventListener('click', resetGame);
+    showSummaryBtnEl.addEventListener('click', openCompletionModal);
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      completionModalEl.classList.add('hidden');
+      completionModalEl.classList.remove('flex');
+    });
+
+    completionModalEl.addEventListener('click', (e) => {
+      if (e.target === completionModalEl) {
+        completionModalEl.classList.add('hidden');
+        completionModalEl.classList.remove('flex');
+      }
+    });
+
+    // Initialize
+    renderBoard();
+  </script>
+</body>
+</html>
